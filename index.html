@@ -388,6 +388,125 @@ notify('Выбрана дата: '+i+' декабря 2026');
 };
 cal.appendChild(b);
 }
+
+const originalSource = source;
+
+source = function(){
+originalSource();
+
+const list = document.getElementById('sourceList');
+if(!list) return;
+
+const panel = document.createElement('div');
+panel.style.cssText = 'margin-top:20px';
+
+const heading = document.createElement('h3');
+heading.textContent = '🎬 Найденные ролики';
+
+const results = document.createElement('div');
+results.textContent = 'Загрузка роликов...';
+
+panel.append(heading, results);
+list.after(panel);
+
+async function loadVideos(){
+try {
+const response = await fetch(
+'./videos.json?t=' + Date.now(),
+{cache:'no-store'}
+);
+
+if(!response.ok){
+throw new Error('Ошибка загрузки');
+}
+
+const data = await response.json();
+results.innerHTML = '';
+
+if(!data.videos || !data.videos.length){
+results.textContent = 'Роликов пока нет';
+return;
+}
+
+data.videos.forEach(v => {
+
+const card = document.createElement('div');
+card.style.cssText = `
+background:#242034;
+border:1px solid #48345f;
+border-radius:12px;
+padding:12px;
+margin-bottom:12px;
+`;
+
+const img = document.createElement('img');
+img.src = v.thumbnail;
+img.loading = 'lazy';
+img.style.cssText = `
+width:100%;
+border-radius:8px;
+`;
+
+const title = document.createElement('h4');
+title.textContent = v.title;
+
+const date = document.createElement('p');
+date.style.cssText = 'color:#aaa;font-size:12px';
+date.textContent = new Date(
+v.published
+).toLocaleString('ru-RU');
+
+const open = document.createElement('button');
+open.textContent = '▶ Смотреть оригинал';
+open.style.width = '100%';
+open.onclick = ()=>{
+window.open(v.url,'_blank','noopener,noreferrer');
+};
+
+const create = document.createElement('button');
+create.textContent = '✨ Создать ролик';
+create.style.cssText = `
+width:100%;
+margin-top:8px;
+background:#58308a;
+`;
+
+create.onclick = ()=>{
+try {
+localStorage.setItem(
+'clipforgeSelectedVideo',
+JSON.stringify(v)
+);
+} catch(e){
+alert('Не удалось сохранить выбор');
+return;
+}
+
+const overlay = document.getElementById('sourceList');
+if(overlay){
+overlay.parentElement.parentElement.remove();
+}
+
+notify(
+'Видео выбрано: ' + v.title +
+'. ИИ-монтаж пока не подключён.'
+);
+};
+
+card.append(img,title,date,open,create);
+results.appendChild(card);
+
+});
+
+} catch(e){
+results.textContent =
+'Не удалось загрузить список роликов';
+}
+}
+
+loadVideos();
+};
+
 </script>
 </body>
 </html>
