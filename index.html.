@@ -1,0 +1,209 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipForge AI Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090911;color:#eee;font-family:Arial,sans-serif}
+header{padding:18px;text-align:center;background:#14121f;border-bottom:1px solid #473369}
+header h2{margin:0}
+small{color:#9894b0}
+.app{display:grid;grid-template-columns:100px 1fr;gap:12px;padding:12px;max-width:1300px;margin:auto}
+nav{display:flex;flex-direction:column;gap:8px}
+button{cursor:pointer;color:white;background:#201d30;border:1px solid #403451;border-radius:10px;padding:12px;font-size:14px}
+button:hover,.selected{background:#543288;border-color:#c18aff;box-shadow:0 0 12px #803bd955}
+nav button{min-height:65px}
+.panel{background:#141420;border:1px solid #30283f;border-radius:12px;padding:14px}
+.welcome{background:linear-gradient(110deg,#191828,#38205e);display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.online{color:#72ed92;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat strong{display:block;font-size:23px;margin-top:6px}
+.workspace{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+video{width:100%;aspect-ratio:9/12;background:#08080f;border-radius:9px;object-fit:contain}
+h3{margin:0 0 12px;font-size:16px}
+.emotions{display:flex;justify-content:space-around;text-align:center;font-size:12px;padding:12px 0}
+svg{width:100%;height:65px}
+.timeline{display:flex;gap:5px}
+.timeline button{flex:1;padding:10px 3px;font-size:11px;background:#2c2044}
+.styles button{width:100%;margin-bottom:7px;text-align:left}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.calendar button{padding:7px 2px;font-size:12px}
+.actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.approve{background:#08734c;border-color:#53eda6}
+.redo{background:#58308a}
+.stop{background:#541b26;border-color:#ff5266;margin-top:auto}
+#message{padding:10px;color:#bfa1ff;font-size:13px}
+input{accent-color:#9b5cff}
+@media(max-width:650px){
+.app{grid-template-columns:70px 1fr;gap:6px;padding:6px}
+nav button{font-size:10px;padding:7px}
+.stats{grid-template-columns:1fr 1fr}
+.workspace{grid-template-columns:1fr}
+.actions button{font-size:11px;padding:9px 4px}
+.panel{padding:9px}
+}
+</style>
+</head>
+<body>
+<header>
+<h2>🎬 AI ВидеоСтудия</h2>
+<small>ClipForge · Видеоконтент на автопилоте</small>
+</header>
+
+<div class="app">
+<nav>
+<button class="selected" onclick="notify('Главная')">⌂<br>Главная</button>
+<button onclick="source()">🔗<br>Источники</button>
+<button onclick="notify('Создание роликов: требуется сервер')">✨<br>Создать ролики</button>
+<button onclick="notify('Открыта демонстрационная очередь')">✓<br>На одобрение</button>
+<button onclick="notify('Публикации: демо-режим')">▦<br>Публикации</button>
+<button onclick="notify('Статистика: демонстрационные данные')">▥<br>Статистика</button>
+<button onclick="notify('Подключение сервисов пока недоступно')">⚙<br>Настройки</button>
+<button class="stop" onclick="stopAll()">⚠<br>Экстренный стоп</button>
+</nav>
+
+<main>
+<div class="panel welcome">
+<div><b>Привет! 👋</b><br><small>Твоя AI-студия готова к работе</small></div>
+<span id="status" class="online">● Демо-режим</span>
+</div>
+
+<div class="stats">
+<div class="panel"><small>▶ Роликов сегодня</small><strong>10</strong></div>
+<div class="panel"><small>◷ В очереди</small><strong>4</strong></div>
+<div class="panel"><small>▦ Запланировано</small><strong>7</strong></div>
+<div class="panel"><small>🔥 Охват за 7 дней</small><strong>1,24 млн</strong></div>
+</div>
+
+<div class="workspace">
+<section class="panel">
+<h3>Предпросмотр ролика · 9:16</h3>
+<video id="video" controls playsinline>
+<source src="https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4" type="video/mp4">
+</video>
+
+<input type="file" accept="video/*" id="upload" hidden>
+<button style="width:100%;margin-top:8px" onclick="document.getElementById('upload').click()">＋ Загрузить своё видео</button>
+
+<div class="emotions">
+<span>😂<br>Смех</span>
+<span>🔥<br>Восторг</span>
+<span>😯<br>Удивление</span>
+<span>😡<br>Критика</span>
+</div>
+<svg viewBox="0 0 320 65">
+<defs>
+<linearGradient id="gradient">
+<stop stop-color="#63eb88"/>
+<stop offset=".4" stop-color="#ffc44b"/>
+<stop offset=".7" stop-color="#f35d7c"/>
+<stop offset="1" stop-color="#ad61ff"/>
+</linearGradient>
+</defs>
+<path d="M0 45 Q20 45 30 30 T60 40 T95 12 T130 40 T170 22 T205 45 T235 17 T270 40 T320 28" fill="none" stroke="url(#gradient)" stroke-width="3"/>
+</svg>
+
+<div class="timeline">
+<button onclick="seek(.1)">00:03</button>
+<button onclick="seek(.3)">00:09</button>
+<button onclick="seek(.5)">00:15</button>
+<button onclick="seek(.8)">00:24</button>
+</div>
+</section>
+
+<div>
+<section class="panel styles">
+<h3>🎬 Стиль монтажа</h3>
+<button onclick="styleSelect(this)">⚡ Агрессивный<br><small>Динамика и яркие акценты</small></button>
+<button class="selected" onclick="styleSelect(this)">🙂 Юмористический<br><small>Мемы и эмоциональные вставки</small></button>
+<button onclick="styleSelect(this)">🎞 Кинематографический<br><small>Атмосфера и эмоции</small></button>
+</section>
+
+<section class="panel" style="margin-top:10px">
+<h3>▦ Публикация</h3>
+<label><input id="auto" type="checkbox" onchange="notify('Автопостинг: только демо')"> Автопостинг</label>
+<p>
+<label><input type="checkbox" checked> YouTube</label><br>
+<label><input type="checkbox" checked> TikTok</label><br>
+<label><input type="checkbox" checked> Instagram</label>
+</p>
+<h3>Декабрь 2026</h3>
+<div class="calendar" id="calendar"></div>
+<p><small>Время публикации</small></p>
+<input type="time" value="20:00" style="background:#201d30;color:white;padding:8px;border:1px solid #493568;border-radius:8px">
+</section>
+</div>
+</div>
+
+<div class="actions">
+<button class="approve" onclick="notify('Ролик одобрен в демо-режиме')">✓ Одобрить</button>
+<button class="redo" onclick="redo()">⟳ Переделать</button>
+<button onclick="removeVideo()">▤ Удалить</button>
+</div>
+
+<div id="message">Демонстрационный интерфейс. Реальные сервисы не подключены.</div>
+</main>
+</div>
+
+<script>
+const video=document.getElementById('video');
+function notify(t){
+document.getElementById('message').textContent=t;
+}
+function styleSelect(b){
+document.querySelectorAll('.styles button').forEach(x=>x.classList.remove('selected'));
+b.classList.add('selected');
+notify('Стиль монтажа выбран');
+}
+function seek(p){
+if(Number.isFinite(video.duration))video.currentTime=video.duration*p;
+}
+function source(){
+const s=prompt('Вставь ссылку на исходное видео');
+if(s)notify('Источник указан. Для скачивания потребуется сервер.');
+}
+function redo(){
+const s=prompt('Что изменить в монтаже?');
+if(s)notify('Комментарий: '+s+' — демо-режим');
+}
+function removeVideo(){
+if(confirm('Удалить видео из предпросмотра?')){
+video.pause();
+video.removeAttribute('src');
+video.querySelectorAll('source').forEach(s=>s.remove());
+video.load();
+notify('Предпросмотр очищен');
+}}
+function stopAll(){
+video.pause();
+document.getElementById('auto').checked=false;
+document.getElementById('status').textContent='● Остановлено';
+document.getElementById('status').style.color='#ff5266';
+notify('Демонстрационный режим остановлен');
+}
+document.getElementById('upload').onchange=function(){
+if(this.files[0])video.src=URL.createObjectURL(this.files[0]);
+};
+const cal=document.getElementById('calendar');
+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(d=>{
+const s=document.createElement('small');
+s.textContent=d;cal.appendChild(s);
+});
+cal.appendChild(document.createElement('span'));
+for(let i=1;i<=31;i++){
+const b=document.createElement('button');
+b.textContent=i;
+if(i===17)b.classList.add('selected');
+b.onclick=()=>{
+cal.querySelectorAll('button').forEach(x=>x.classList.remove('selected'));
+b.classList.add('selected');
+notify('Выбрана дата: '+i+' декабря 2026');
+};
+cal.appendChild(b);
+}
+</script>
+</body>
+</html>
