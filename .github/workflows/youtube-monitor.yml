@@ -2,6 +2,8 @@
 name: ClipForge YouTube Monitor
 
 on:
+  schedule:
+     - cron: '7,37 * * * *'
   workflow_dispatch:
     inputs:
       channel_id:
@@ -29,7 +31,7 @@ jobs:
 
       - name: Получение роликов YouTube
         env:
-          CHANNEL_ID: ${{ inputs.channel_id }}
+          CHANNEL_ID: ${{ inputs.channel_id || 'UCbrI9IBM9N1SNc-XZZolFkg' }}
         run: |
           python3 - <<'PY'
           import os
