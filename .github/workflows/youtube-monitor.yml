@@ -1,0 +1,52 @@
+
+name: ClipForge YouTube Monitor
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel_id:
+        description: 'ID YouTube-канала'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Получение роликов YouTube
+        env:
+          CHANNEL_ID: ${{ inputs.channel_id }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import urllib.request
+          import xml.etree.ElementTree as ET
+
+          channel = os.environ["CHANNEL_ID"].strip()
+          if not re.fullmatch(r"UC[A-Za-z0-9_-]{22}", channel):
+              raise ValueError("Некорректный ID канала")
+
+          url = "https://www.youtube.com/feeds/videos.xml?channel_id=" + channel
+
+          with urllib.request.urlopen(url, timeout=30) as response:
+              root = ET.fromstring(response.read())
+
+          ns = {"a": "http://www.w3.org/2005/Atom"}
+
+          print("ClipForge: канал подключен")
+          for entry in root.findall("a:entry", ns):
+              title = entry.findtext("a:title", namespaces=ns)
+              date = entry.findtext("a:published", namespaces=ns)
+              link = entry.find("a:link", ns)
+              print(title)
+              print(date)
+              if link is not None:
+                  print(link.get("href"))
+              print("-" * 40)
+          PY
