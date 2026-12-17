@@ -10,7 +10,11 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: clipforge-monitor
+  cancel-in-progress: false
 
 jobs:
   monitor:
@@ -18,6 +22,11 @@ jobs:
     timeout-minutes: 5
 
     steps:
+      - name: Загрузка репозитория
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
       - name: Получение роликов YouTube
         env:
           CHANNEL_ID: ${{ inputs.channel_id }}
@@ -25,10 +34,14 @@ jobs:
           python3 - <<'PY'
           import os
           import re
+          import json
           import urllib.request
           import xml.etree.ElementTree as ET
+          from datetime import datetime, timezone
+          from pathlib import Path
 
           channel = os.environ["CHANNEL_ID"].strip()
+
           if not re.fullmatch(r"UC[A-Za-z0-9_-]{22}", channel):
               raise ValueError("Некорректный ID канала")
 
@@ -37,16 +50,65 @@ jobs:
           with urllib.request.urlopen(url, timeout=30) as response:
               root = ET.fromstring(response.read())
 
-          ns = {"a": "http://www.w3.org/2005/Atom"}
+          ns = {
+              "a": "http://www.w3.org/2005/Atom",
+              "yt": "http://www.youtube.com/xml/schemas/2015"
+          }
 
-          print("ClipForge: канал подключен")
+          videos = []
+
           for entry in root.findall("a:entry", ns):
+              video_id = entry.findtext("yt:videoId", namespaces=ns)
               title = entry.findtext("a:title", namespaces=ns)
-              date = entry.findtext("a:published", namespaces=ns)
-              link = entry.find("a:link", ns)
-              print(title)
-              print(date)
-              if link is not None:
-                  print(link.get("href"))
-              print("-" * 40)
+              published = entry.findtext("a:published", namespaces=ns)
+
+              if not video_id:
+                  continue
+
+              videos.append({
+                  "id": video_id,
+                  "title": title,
+                  "published": published,
+                  "channel_id": channel,
+                  "url": "https://www.youtube.com/watch?v=" + video_id,
+                  "thumbnail": "https://i.ytimg.com/vi/" + video_id + "/hqdefault.jpg"
+              })
+
+          path = Path("videos.json")
+
+          old_videos = []
+          if path.exists():
+              old_data = json.loads(path.read_text(encoding="utf-8"))
+              old_videos = old_data.get("videos", [])
+
+          merged = {v["id"]: v for v in old_videos + videos}
+
+          result = {
+              "updated_at": datetime.now(timezone.utc).isoformat(),
+              "videos": sorted(
+                  merged.values(),
+                  key=lambda v: v.get("published") or "",
+                  reverse=True
+              )
+          }
+
+          path.write_text(
+              json.dumps(result, ensure_ascii=False, indent=2),
+              encoding="utf-8"
+          )
+
+          print("Получено роликов:", len(videos))
+          print("Всего сохранено:", len(merged))
           PY
+
+      - name: Сохранение роликов
+        run: |
+          git config user.name "ClipForge Bot"
+          git config user.email "clipforge-bot@users.noreply.github.com"
+          git add videos.json
+          if git diff --cached --quiet; then
+            echo "Нет изменений"
+          else
+            git commit -m "Update YouTube videos"
+            git push origin main
+          fi
