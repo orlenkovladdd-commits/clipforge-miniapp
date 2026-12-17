@@ -161,10 +161,194 @@ notify('Стиль монтажа выбран');
 function seek(p){
 if(Number.isFinite(video.duration))video.currentTime=video.duration*p;
 }
+
 function source(){
-const s=prompt('Вставь ссылку на исходное видео');
-if(s)notify('Источник указан. Для скачивания потребуется сервер.');
+let sources = [];
+try {
+sources = JSON.parse(localStorage.getItem('clipforgeSources') || '[]');
+} catch(e){}
+
+const overlay = document.createElement('div');
+overlay.style.cssText = `
+position:fixed;inset:0;
+background:#000b;z-index:9999;
+display:flex;align-items:center;
+justify-content:center;padding:15px;
+`;
+
+overlay.innerHTML = `
+<div style="background:#171321;
+border:1px solid #7544b5;
+border-radius:16px;padding:20px;
+width:100%;max-width:500px;
+max-height:90vh;overflow:auto">
+
+<h2>🔗 Источники</h2>
+
+<p>Тип источника</p>
+
+<select id="sourceType" style="width:100%;
+background:#242034;color:white;
+padding:12px;border-radius:8px">
+<option value="video">Ссылка на видео</option>
+<option value="channel">YouTube-канал</option>
+</select>
+
+<input id="sourceUrl" type="url"
+placeholder="Вставьте ссылку"
+style="width:100%;padding:12px;
+margin:12px 0;background:#242034;
+color:white;border:1px solid #7544b5;
+border-radius:8px">
+
+<button id="addSource" style="width:100%;
+background:#58308a">
+＋ Добавить источник
+</button>
+
+<button id="uploadSource"
+style="width:100%;margin-top:10px">
+📁 Загрузить видео с устройства
+</button>
+
+<h3 style="margin-top:20px">
+Сохранённые источники
+</h3>
+
+<div id="sourceList"></div>
+
+<p style="font-size:12px;color:#aaa">
+Автоматический мониторинг пока не подключён.
+</p>
+
+<button id="closeSources"
+style="width:100%;margin-top:15px">
+Закрыть
+</button>
+</div>
+`;
+
+document.body.appendChild(overlay);
+
+function save(){
+try {
+localStorage.setItem(
+'clipforgeSources',
+JSON.stringify(sources)
+);
+} catch(e){
+notify('Не удалось сохранить источники');
 }
+}
+
+function render(){
+const list = overlay.querySelector('#sourceList');
+list.innerHTML = '';
+
+if(!sources.length){
+list.textContent = 'Источников пока нет';
+return;
+}
+
+sources.forEach((item,i)=>{
+const card = document.createElement('div');
+card.style.cssText = `
+background:#242034;
+padding:12px;margin:8px 0;
+border-radius:10px;
+overflow-wrap:anywhere;
+`;
+
+const title = document.createElement('b');
+title.textContent = item.type === 'channel'
+? '📺 YouTube-канал'
+: '🎬 Видео';
+
+const address = document.createElement('p');
+address.textContent = item.url;
+address.style.fontSize = '12px';
+
+card.append(title,address);
+
+if(item.type === 'channel'){
+const label = document.createElement('label');
+const toggle = document.createElement('input');
+toggle.type = 'checkbox';
+toggle.checked = item.monitor;
+toggle.onchange = ()=>{
+item.monitor = toggle.checked;
+save();
+};
+
+label.append(toggle,' Отслеживать новые видео');
+card.append(label,document.createElement('br'));
+}
+
+const del = document.createElement('button');
+del.textContent = 'Удалить';
+del.style.marginTop = '8px';
+del.onclick = ()=>{
+sources.splice(i,1);
+save();
+render();
+};
+
+card.appendChild(del);
+list.appendChild(card);
+});
+}
+
+overlay.querySelector('#addSource').onclick = ()=>{
+const field = overlay.querySelector('#sourceUrl');
+const url = field.value.trim();
+const type = overlay.querySelector('#sourceType').value;
+
+let parsed;
+try {
+parsed = new URL(url);
+if(!['https:','http:'].includes(parsed.protocol)){
+throw new Error();
+}
+} catch(e){
+alert('Введите корректную ссылку');
+return;
+}
+
+if(type === 'channel' &&
+!['youtube.com','www.youtube.com','m.youtube.com']
+.includes(parsed.hostname)){
+alert('Введите ссылку на YouTube-канал');
+return;
+}
+
+if(sources.some(s=>s.url === url)){
+alert('Этот источник уже добавлен');
+return;
+}
+
+sources.push({
+url:url,
+type:type,
+monitor:type === 'channel'
+});
+
+save();
+field.value = '';
+render();
+};
+
+overlay.querySelector('#uploadSource').onclick = ()=>{
+overlay.remove();
+document.getElementById('upload').click();
+};
+
+overlay.querySelector('#closeSources').onclick = ()=>{
+overlay.remove();
+};
+
+render();
+}
+
 function redo(){
 const s=prompt('Что изменить в монтаже?');
 if(s)notify('Комментарий: '+s+' — демо-режим');
