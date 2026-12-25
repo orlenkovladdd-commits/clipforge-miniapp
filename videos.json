@@ -1,6 +1,22 @@
 {
-  "updated_at": "2026-12-25T10:15:04.829109+00:00",
+  "updated_at": "2026-12-25T17:22:17.409737+00:00",
   "videos": [
+    {
+      "id": "E3fOBaWFHEI",
+      "title": "Играем. Общаемся, слушаем музыку. Диалог \"50к В Сумке У Бати\" 18+",
+      "published": "2026-12-25T16:42:55+00:00",
+      "channel_id": "UCbrI9IBM9N1SNc-XZZolFkg",
+      "url": "https://www.youtube.com/watch?v=E3fOBaWFHEI",
+      "thumbnail": "https://i.ytimg.com/vi/E3fOBaWFHEI/hqdefault.jpg"
+    },
+    {
+      "id": "4FSdPftoY9w",
+      "title": "Реакция на Платина – Король (2026). Обзор от Бати",
+      "published": "2026-12-25T11:49:42+00:00",
+      "channel_id": "UCbrI9IBM9N1SNc-XZZolFkg",
+      "url": "https://www.youtube.com/watch?v=4FSdPftoY9w",
+      "thumbnail": "https://i.ytimg.com/vi/4FSdPftoY9w/hqdefault.jpg"
+    },
     {
       "id": "RWimiBAF_TY",
       "title": "Реакция на Heronwater — Ego Matters Freestyle (дисс на Scally Milano). Обзор от Бати",
